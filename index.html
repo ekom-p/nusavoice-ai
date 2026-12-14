@@ -148,5 +148,32 @@ $('recordBtn').onclick=async()=>{if(recording){recording.stop();return}try{const
 $('analyzeProfile').onclick=async()=>{if(!sampleBlob)return toast('Rekam atau upload contoh suara dulu.',false);$('profileResult').classList.remove('hidden');$('profileResult').textContent='Profil suara tersimpan sebagai referensi lokal. Untuk menjaga privasi, aplikasi ini tidak mengunggah contoh suara ke server pada versi ini. Gunakan hasil pengaturan dialek, vibe, voice, speed, dan pitch untuk menyesuaikan karakter output.';localStorage.setItem('nv_profile','ready');toast('Profil suara disiapkan secara lokal.')};
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))}
 speechSynthesis.onvoiceschanged=()=>{};
+  $('clearBtn').onclick=()=>{
+  $('text').value='';
+  speechSynthesis.cancel();
+  $('audio').pause();
+  $('audio').removeAttribute('src');
+  $('audio').load();
+
+  if(audioUrl) URL.revokeObjectURL(audioUrl);
+
+  audioUrl=null;
+  audioBlob=null;
+  finalBuffer=null;
+  sourceBuffer=null;
+
+  $('play').disabled=true;
+  $('stop').disabled=true;
+  $('downloadWav').disabled=true;
+  $('downloadMp3').disabled=true;
+
+  $('current').textContent='0:00';
+  $('total').textContent='0:00';
+  $('progress').style.width='0%';
+  $('wave').innerHTML='';
+
+  $('status').textContent='Siap';
+  toast('Teks dan audio berhasil dibersihkan.');
+};
 </script>
 </body></html>
