@@ -56,7 +56,11 @@
       </div>
 
       <div class="glass rounded-2xl p-5">
-        <div class="flex items-center justify-between gap-3 mb-4"><h2 class="font-bold">🎧 Suara & Gaya</h2><select id="engine" class="rounded-xl bg-zinc-950 border border-zinc-700 px-3 py-2 text-xs"><option value="local">⚡ Lokal / Browser</option><option value="cloud">☁️ Gemini Cloud</option></select></div>
+        <div class="flex items-center justify-between gap-3 mb-4"><h2 class="font-bold">🎧 Suara & Gaya</h2><select id="engine" class="rounded-xl bg-zinc-950 border border-zinc-700 px-3 py-2 text-xs">
+  <option value="local">⚡ Lokal / Browser</option>
+  <option value="arbo">🎙️ ArboTTS Nina</option>
+  <option value="cloud">☁️ Gemini Cloud</option>
+        </select></div>
         <div class="grid md:grid-cols-2 gap-4">
           <label class="block"><span class="text-xs text-zinc-400">Dialek</span><select id="dialect" class="mt-1 w-full rounded-xl bg-zinc-950 border border-zinc-700 p-3"><option>Indonesia</option><option>Sunda</option><option>Jawa</option><option>Medan/Batak</option></select></label>
           <label class="block"><span class="text-xs text-zinc-400">Vibe</span><select id="vibe" class="mt-1 w-full rounded-xl bg-zinc-950 border border-zinc-700 p-3"><option>berwibawa</option><option>ceria</option><option>sedih</option><option>puitis</option><option>seram</option></select></label>
@@ -117,8 +121,7 @@ const fmt=s=>{s=Math.max(0,Math.round(s||0));return `${Math.floor(s/60)}:${Strin
 function toast(msg,ok=true){const d=document.createElement('div');d.className='toast rounded-xl border border-zinc-700 bg-zinc-900 px-4 py-3 text-sm shadow-xl';d.textContent=(ok?'✓ ':'⚠ ')+msg;$('toastRoot').appendChild(d);setTimeout(()=>d.remove(),3500)}
 function renderVoices(){ $('voiceGrid').innerHTML=VOICES.map(([n,desc])=>`<button data-voice="${n}" class="voice btn text-left rounded-xl border ${n===selectedVoice?'border-violet-500 bg-violet-500/10':'border-zinc-700 bg-zinc-950'} p-3"><div class="font-semibold text-sm">${VOICE_NAMES[n]||n}</div><div class="text-[11px] text-zinc-500 mt-1">${desc}</div></button>`).join('');document.querySelectorAll('.voice').forEach(b=>b.onclick=()=>{selectedVoice=b.dataset.voice;renderVoices()})}
 function renderBgm(){ $('bgmGrid').innerHTML=BGM.map(([id,n])=>`<button data-bgm="${id}" class="bgm btn rounded-xl border ${selectedBgm===id?'border-violet-500 bg-violet-500/10':'border-zinc-700 bg-zinc-950'} p-3 text-left"><div class="text-sm font-semibold">${VOICE_NAMES[n]||n}</div></button>`).join('');document.querySelectorAll('.bgm').forEach(b=>b.onclick=()=>{selectedBgm=b.dataset.bgm;renderBgm()})}
-renderVoices();renderBgm();
-$('text').oninput=()=>{const t=$('text').value;const words=t.trim()?t.trim().split(/\s+/).length:0;$('chars').textContent=t.length;$('words').textContent=words;$('duration').textContent=fmt(words/2.4)};
+o=()=>{const t=$('text').vaoiue;const words=t.trim()?t.trim().split(/\s+/).length:0;$('chars').textContent=t.length;$('words').textContent=words;$('duration').textContent=fmt(words/2.4)};
 $('preset').onchange=e=>{const p=e.target.value;const map={sunda:['Sunda','puitis','Wilujeng sumping. Carita ieu dimimitian ti hiji lembur anu tenang.'],berita:['Indonesia','berwibawa','Berita hari ini menghadirkan sejumlah perkembangan penting yang perlu kita simak.'],puitis:['Indonesia','puitis','Di antara sunyi dan cahaya, selalu ada cerita yang menunggu untuk ditemukan.'],horor:['Indonesia','seram','Malam itu, suara langkah terdengar dari ujung lorong yang seharusnya kosong.'],ceria:['Indonesia','ceria','Hari ini kita punya cerita seru yang sayang kalau dilewatkan!']};if(map[p]){[$('dialect').value,$('vibe').value,$('text').value]=map[p];$('text').oninput()}};
 $('speed').oninput=e=>$('speedVal').textContent=Number(e.target.value).toFixed(2)+'x';$('pitch').oninput=e=>$('pitchVal').textContent=e.target.value>0?'+'+e.target.value:e.target.value;
 $('bgmVol').oninput=e=>{bgmVolume=Number(e.target.value);$('bgmVolVal').textContent=Math.round(bgmVolume*100)+'%'};$('bgmOff').onclick=()=>{selectedBgm=null;renderBgm()};
@@ -136,9 +139,95 @@ async function processBuffer(input){const speed=Number($('speed').value),pitch=N
 async function mixBgm(voice){if(!selectedBgm)return voice;const off=new OfflineAudioContext(1,voice.length,voice.sampleRate);const vs=off.createBufferSource();vs.buffer=voice;const vg=off.createGain();vg.gain.value=1;vs.connect(vg).connect(off.destination);const mg=off.createGain();mg.gain.value=bgmVolume;mg.connect(off.destination);const o=off.createOscillator();const settings={horror:[55,'sine'],piano:[196,'sine'],sunda:[196,'triangle'],ceria:[261.63,'triangle']}[selectedBgm]||[196,'sine'];o.frequency.value=settings[0];o.type=settings[1];o.connect(mg);o.start();o.stop(voice.duration);vs.start();return await off.startRendering()}
 function showWave(){const n=70;$('wave').innerHTML=Array.from({length:n},(_,i)=>`<i class="bar" style="animation-delay:${(i%13)*.05}s"></i>`).join('');}
 function setAudio(buffer){finalBuffer=buffer;audioBlob=bufferToWav(buffer);if(audioUrl)URL.revokeObjectURL(audioUrl);audioUrl=URL.createObjectURL(audioBlob);$('audio').src=audioUrl;$('play').disabled=false;$('stop').disabled=false;$('downloadWav').disabled=false;$('downloadMp3').disabled=false;$('total').textContent=fmt(buffer.duration);$('status').textContent='Siap';$('status').className='text-[11px] rounded-full bg-emerald-500/10 text-emerald-400 px-3 py-1';showWave();}
-$('engine').onchange=()=>{$('engineNote').textContent=$('engine').value==='local'?'Mode Lokal: tidak memanggil Gemini. Suara memakai mesin TTS yang tersedia di HP/browser.':'Mode Cloud: hanya menghubungi server/Gemini saat tombol Hasilkan Audio ditekan.'};
+$('engine').onchange=()=>{
+  const mode=$('engine').value;
+  if(mode==='local'){
+    $('engineNote').textContent='Mode Lokal: menggunakan TTS browser.';
+  }else if(mode==='arbo'){
+    $('engineNote').textContent='Mode ArboTTS Nina: menggunakan mesin suara lokal di HP.';
+  }else{
+    $('engineNote').textContent='Mode Cloud: menggunakan Gemini saat Hasilkan Audio ditekan.';
+  }
+};
+
+async function arboSpeak(text){
+  const r = await fetch('http://127.0.0.1:8000/v1/audio/speech',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({
+      model:'arbotts',
+      input:text,
+      voice:'arbo',
+      response_format:'wav',
+      speed:1.0,
+      lang:'id',
+      tier:'nina-int8'
+    })
+  });
+
+  if(!r.ok) throw new Error('ArboTTS gagal membuat audio.');
+
+  const bytes = await r.arrayBuffer();
+  const ac = new AudioContext();
+  sourceBuffer = await ac.decodeAudioData(bytes);
+  await ac.close();
+
+  let processed = await processBuffer(sourceBuffer);
+  processed = await mixBgm(processed);
+  setAudio(processed);
+  saveHistory(text);
+  toast('Audio ArboTTS Nina berhasil dibuat.');
+}
+
 function localSpeak(text){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=$('dialect').value==='Sunda'?'id-ID':$('dialect').value==='Jawa'?'id-ID':'id-ID';u.rate=Number($('speed').value);u.pitch=Math.max(.1,1+Number($('pitch').value)/5);const voices=speechSynthesis.getVoices();const idVoice=voices.find(v=>v.lang.toLowerCase().startsWith('id'));if(idVoice)u.voice=idVoice;u.onstart=()=>{$('status').textContent='Berbicara';$('status').className='text-[11px] rounded-full bg-violet-500/10 text-violet-400 px-3 py-1'};u.onend=()=>{$('status').textContent='Selesai'};u.onerror=()=>toast('Browser tidak menyediakan mesin TTS lokal.',false);speechSynthesis.speak(u);$('stop').disabled=false;$('play').disabled=true;saveHistory(text);toast('Diputar dengan TTS lokal. Tidak ada panggilan Gemini.')}
-$('generate').onclick=async()=>{const text=$('text').value.trim();if(!text)return toast('Tulis teks narasi dulu.',false);if($('engine').value==='local'){localSpeak(text);return;}$('generate').disabled=true;$('generate').textContent='⏳ Membuat audio...';$('status').textContent='Memproses';try{const r=await fetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,voice:selectedVoice,dialect:$('dialect').value,vibe:$('vibe').value,speed:Number($('speed').value),pitch:Number($('pitch').value)})});const j=await r.json();if(!r.ok)throw new Error(j.error||'Gagal membuat audio');sourceBuffer=pcmToAudioBuffer(j.audioBase64,j.sampleRate||24000);let processed=await processBuffer(sourceBuffer);processed=await mixBgm(processed);setAudio(processed);saveHistory(text);toast('Audio cloud berhasil dibuat.');}catch(e){$('status').textContent='Gagal';toast(e.message,false)}finally{$('generate').disabled=false;$('generate').textContent='✨ Hasilkan Audio'}};
+$('generate').onclick=async()=>{
+  const text=$('text').value.trim();
+  if(!text)return toast('Tulis teks narasi dulu.',false);
+
+  if($('engine').value==='local'){
+    localSpeak(text);
+    return;
+  }
+
+  $('generate').disabled=true;
+  $('generate').textContent='⏳ Membuat audio...';
+  $('status').textContent='Memproses';
+
+  try{
+    if($('engine').value==='arbo'){
+      await arboSpeak(text);
+    }else{
+      const r=await fetch('/api/generate',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({
+          text,
+          voice:selectedVoice,
+          dialect:$('dialect').value,
+          vibe:$('vibe').value,
+          speed:Number($('speed').value),
+          pitch:Number($('pitch').value)
+        })
+      });
+
+      const j=await r.json();
+      if(!r.ok)throw new Error(j.error||'Gagal membuat audio');
+
+      sourceBuffer=pcmToAudioBuffer(j.audioBase64,j.sampleRate||24000);
+      let processed=await processBuffer(sourceBuffer);
+      processed=await mixBgm(processed);
+      setAudio(processed);
+      saveHistory(text);
+      toast('Audio cloud berhasil dibuat.');
+    }
+  }catch(e){
+    $('status').textContent='Gagal';
+    toast(e.message,false);
+  }finally{
+    $('generate').disabled=false;
+    $('generate').textContent='✨ Hasilkan Audio';
+  }
+};
 $('play').onclick=()=>{if($('audio').paused)$('audio').play();else $('audio').pause()};$('stop').onclick=()=>{speechSynthesis.cancel();$('audio').pause();$('audio').currentTime=0};$('audio').ontimeupdate=()=>{$('current').textContent=fmt($('audio').currentTime);$('progress').style.width=(($('audio').currentTime/($('audio').duration||1))*100)+'%'};$('audio').onplay=()=>{$('play').textContent='Ⅱ'};$('audio').onpause=()=>{$('play').textContent='▶'};
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 $('downloadWav').onclick=()=>finalBuffer&&download(bufferToWav(finalBuffer),'nusavoice-output.wav');$('downloadMp3').onclick=()=>{try{if(finalBuffer)download(audioBufferToMp3(finalBuffer),'nusavoice-output.mp3')}catch(e){toast(e.message,false)}};
